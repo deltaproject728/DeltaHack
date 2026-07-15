@@ -1,0 +1,260 @@
+-- BBC MENU ДЛЯ PROJECT DELTA (MOBILE OPTIMIZED)
+-- Большие кнопки, адаптированные под пальцы
+
+local Player = game.Players.LocalPlayer
+local Character = Player.Character or Player.CharacterAdded:Wait()
+local Camera = workspace.CurrentCamera
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+
+-- ===== СОЗДАНИЕ ГЛАВНОГО МЕНЮ =====
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "BBC_Menu"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.Parent = Player.PlayerGui
+
+-- Прозрачный фон для затемнения
+local Background = Instance.new("Frame")
+Background.Size = UDim2.new(1, 0, 1, 0)
+Background.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+Background.BackgroundTransparency = 0.6
+Background.Visible = false
+Background.Parent = ScreenGui
+
+-- ===== ОСНОВНАЯ ПАНЕЛЬ МЕНЮ (РАСТЯНУТАЯ) =====
+local MainFrame = Instance.new("Frame")
+MainFrame.Size = UDim2.new(0.9, 0, 0.75, 0) -- 90% ширины, 75% высоты
+MainFrame.Position = UDim2.new(0.05, 0, 0.125, 0) -- Центрирование
+MainFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
+MainFrame.BackgroundTransparency = 0.05
+MainFrame.BorderSizePixel = 0
+MainFrame.ClipsDescendants = true
+MainFrame.Visible = false
+MainFrame.Parent = ScreenGui
+
+-- Скругление углов
+local Corner = Instance.new("UICorner")
+Corner.CornerRadius = UDim.new(0, 20)
+Corner.Parent = MainFrame
+
+-- ===== ЗАГОЛОВОК =====
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, 0, 0.12, 0)
+Title.Position = UDim2.new(0, 0, 0, 0)
+Title.BackgroundColor3 = Color3.fromRGB(255, 70, 70)
+Title.BackgroundTransparency = 0.3
+Title.Text = "BBC SYSTEM"
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.TextScaled = true
+Title.Font = Enum.Font.GothamBold
+Title.Parent = MainFrame
+
+-- ===== КНОПКИ ФУНКЦИЙ (БОЛЬШИЕ, ДЛЯ ПАЛЬЦЕВ) =====
+local function CreateButton(text, yPos, color, callback)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(0.9, 0, 0.12, 0)
+    btn.Position = UDim2.new(0.05, 0, yPos, 0)
+    btn.BackgroundColor3 = color
+    btn.BackgroundTransparency = 0.2
+    btn.Text = text
+    btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    btn.TextScaled = true
+    btn.Font = Enum.Font.GothamBold
+    btn.BorderSizePixel = 0
+    btn.Parent = MainFrame
+    
+    local btnCorner = Instance.new("UICorner")
+    btnCorner.CornerRadius = UDim.new(0, 12)
+    btnCorner.Parent = btn
+    
+    btn.MouseButton1Click:Connect(callback)
+    btn.TouchTap:Connect(callback) -- Для мобильных устройств
+    
+    return btn
+end
+
+-- ===== ФУНКЦИИ-ТОГГЛЫ =====
+local ESPEnabled = false
+local RecoilEnabled = false
+local VisionEnabled = false
+
+-- Переменные для хранения объектов ESP
+local ESPObjects = {}
+
+-- Функция ESP
+local function ToggleESP()
+    ESPEnabled = not ESPEnabled
+    if ESPEnabled then
+        for _, v in pairs(game.Players:GetPlayers()) do
+            if v ~= Player and v.Character then
+                local highlight = Instance.new("Highlight")
+                highlight.Parent = v.Character
+                highlight.FillColor = Color3.fromRGB(255, 0, 0)
+                highlight.OutlineColor = Color3.fromRGB(255, 255, 255)
+                highlight.FillTransparency = 0.4
+                highlight.Adornee = v.Character
+                table.insert(ESPObjects, highlight)
+            end
+        end
+        game.Players.PlayerAdded:Connect(function(newPlayer)
+            newPlayer.CharacterAdded:Connect(function(char)
+                local highlight = Instance.new("Highlight")
+                highlight.Parent = char
+                highlight.FillColor = Color3.fromRGB(255, 0, 0)
+                highlight.Adornee = char
+                table.insert(ESPObjects, highlight)
+            end)
+        end)
+    else
+        for _, obj in pairs(ESPObjects) do
+            obj:Destroy()
+        end
+        ESPObjects = {}
+    end
+end
+
+-- Функция No Recoil
+local function ToggleRecoil()
+    RecoilEnabled = not RecoilEnabled
+    if RecoilEnabled then
+        game:GetService("RunService").RenderStepped:Connect(function()
+            if Character:FindFirstChild("Humanoid") then
+                local humanoid = Character.Humanoid
+                if humanoid and humanoid.CameraOffset then
+                    humanoid.CameraOffset = Vector3.new(0, 0, 0)
+                end
+            end
+        end)
+    end
+end
+
+-- Функция Clear Vision
+local function ToggleVision()
+    VisionEnabled = not VisionEnabled
+    if VisionEnabled then
+        workspace.FogEnd = 10000
+        workspace.FogStart = 0
+        for _, v in pairs(workspace:GetDescendants()) do
+            if v:IsA("BasePart") and (v.Name:lower():match("leaf") or v.Name:lower():match("foliage") or v.Name:lower():match("tree")) then
+                v.Transparency = 1
+            end
+        end
+    else
+        workspace.FogEnd = 1000
+        workspace.FogStart = 0
+    end
+end
+
+-- ===== СОЗДАНИЕ КНОПОК =====
+CreateButton("🎯 ESP (Вкл/Выкл)", 0.15, Color3.fromRGB(200, 50, 50), ToggleESP)
+CreateButton("🔫 No Recoil", 0.30, Color3.fromRGB(50, 150, 200), ToggleRecoil)
+CreateButton("👁 Clear Vision", 0.45, Color3.fromRGB(50, 200, 100), ToggleVision)
+CreateButton("💀 Aimbot (Тест)", 0.60, Color3.fromRGB(200, 150, 50), function()
+    game.StarterGui:SetCore("SendNotification", {
+        Title = "Aimbot",
+        Text = "Аимбот в разработке...",
+        Duration = 2,
+    })
+end)
+
+-- ===== КНОПКА ЗАКРЫТИЯ МЕНЮ =====
+local CloseBtn = Instance.new("TextButton")
+CloseBtn.Size = UDim2.new(0.2, 0, 0.08, 0)
+CloseBtn.Position = UDim2.new(0.4, 0, 0.85, 0)
+CloseBtn.BackgroundColor3 = Color3.fromRGB(255, 50, 50)
+CloseBtn.Text = "✕ ЗАКРЫТЬ"
+CloseBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+CloseBtn.TextScaled = true
+CloseBtn.Font = Enum.Font.GothamBold
+CloseBtn.BorderSizePixel = 0
+CloseBtn.Parent = MainFrame
+
+local closeCorner = Instance.new("UICorner")
+closeCorner.CornerRadius = UDim.new(0, 12)
+closeCorner.Parent = CloseBtn
+
+CloseBtn.MouseButton1Click:Connect(function()
+    MainFrame.Visible = false
+    Background.Visible = false
+end)
+CloseBtn.TouchTap:Connect(function()
+    MainFrame.Visible = false
+    Background.Visible = false
+end)
+
+-- ===== ОТДЕЛЬНЫЕ КНОПКИ OPEN И CLOSE (ВСЕГДА ВИДИМЫ) =====
+local function CreateFloatingButton(text, position, color, isOpen)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(0.2, 0, 0.08, 0)
+    btn.Position = position
+    btn.BackgroundColor3 = color
+    btn.BackgroundTransparency = 0.1
+    btn.Text = text
+    btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    btn.TextScaled = true
+    btn.Font = Enum.Font.GothamBold
+    btn.BorderSizePixel = 0
+    btn.ZIndex = 10
+    btn.Parent = ScreenGui
+    
+    local btnCorner = Instance.new("UICorner")
+    btnCorner.CornerRadius = UDim.new(0, 15)
+    btnCorner.Parent = btn
+    
+    if isOpen then
+        btn.MouseButton1Click:Connect(function()
+            MainFrame.Visible = true
+            Background.Visible = true
+        end)
+        btn.TouchTap:Connect(function()
+            MainFrame.Visible = true
+            Background.Visible = true
+        end)
+    else
+        btn.MouseButton1Click:Connect(function()
+            MainFrame.Visible = false
+            Background.Visible = false
+        end)
+        btn.TouchTap:Connect(function()
+            MainFrame.Visible = false
+            Background.Visible = false
+        end)
+    end
+    
+    return btn
+end
+
+-- Кнопка OPEN (зелёная, слева)
+CreateFloatingButton("📂 OPEN", UDim2.new(0.02, 0, 0.85, 0), Color3.fromRGB(50, 200, 50), true)
+
+-- Кнопка CLOSE (красная, справа)
+CreateFloatingButton("📂 CLOSE", UDim2.new(0.78, 0, 0.85, 0), Color3.fromRGB(200, 50, 50), false)
+
+-- ===== УВЕДОМЛЕНИЕ =====
+game.StarterGui:SetCore("SendNotification", {
+    Title = "BBC System",
+    Text = "Меню загружено! Используй OPEN/CLOSE",
+    Duration = 3,
+})
+
+-- ===== ОБРАБОТКА СВАЙПА ДЛЯ ОТКРЫТИЯ =====
+local startPos = nil
+UserInputService.TouchStarted:Connect(function(input, gameProccesed)
+    if gameProccesed then return end
+    startPos = input.Position
+end)
+
+UserInputService.TouchEnded:Connect(function(input, gameProccesed)
+    if gameProccesed then return end
+    if startPos then
+        local delta = input.Position - startPos
+        if delta.X > 100 then -- Свайп вправо
+            MainFrame.Visible = true
+            Background.Visible = true
+        elseif delta.X < -100 then -- Свайп влево
+            MainFrame.Visible = false
+            Background.Visible = false
+        end
+        startPos = nil
+    end
+end)
